@@ -30,6 +30,51 @@ model = tf.keras.models.load_model(
     "models/pneumonia_model.keras",
     compile=False
 )
+# Load Chest X-Ray Validation Model
+
+validator_path = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "xray_validator.tflite"
+)
+
+def is_chest_xray(filepath):
+
+    with Image.open(filepath) as img:
+        img = img.convert("L")
+        img = img.resize((64, 64))
+
+        arr = np.asarray(img, dtype=np.float32)
+        arr = arr.reshape(1, 64, 64, 1)
+
+    interpreter = tf.lite.Interpreter(
+        model_path=validator_path,
+        num_threads=1
+    )
+
+    interpreter.allocate_tensors()
+
+    input_details = interpreter.get_input_details()
+    output_details = interpreter.get_output_details()
+
+    interpreter.set_tensor(
+        input_details[0]["index"],
+        arr
+    )
+
+    interpreter.invoke()
+
+    prediction = interpreter.get_tensor(
+        output_details[0]["index"]
+    )
+
+    score = float(prediction[0][0])
+
+    app.logger.warning(
+        f"Chest X-Ray Validation Score: {score}"
+    )
+
+    return np.isfinite(score) and score >= 0.5
+
 
 
 # ==========================================
@@ -472,30 +517,42 @@ def index():
             # Image Validation
             # ==================================
 
+            
             try:
-
-                img_check = Image.open(
-                    filepath
-                )
-
-                img_check.verify()
-
+                with Image.open(filepath) as img_check:
+                    img_check.verify()
 
             except Exception:
-
-                result = "Invalid Image"
-
-                confidence = (
-                    "Please upload a valid image"
-                )
+                os.remove(filepath)
 
                 return render_template(
                     "index.html",
-                    result=result,
-                    confidence=confidence,
+                    result="Invalid Image",
+                    confidence=None,
                     image_file=None,
                     report=None
                 )
+
+            try:
+                valid_xray = is_chest_xray(filepath)
+
+            except Exception:
+                app.logger.exception("X-Ray validator failed")
+                os.remove(filepath)
+
+                return "Image validation temporarily unavailable", 503
+
+            if not valid_xray:
+                os.remove(filepath)
+
+                return render_template(
+                    "index.html",
+                    result="Invalid Image",
+                    confidence=None,
+                    image_file=None,
+                    report=None
+                )
+
 
 
             # ==================================

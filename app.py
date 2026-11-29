@@ -1,4 +1,12 @@
 from flask import Flask, render_template, request, send_from_directory, send_file
+import os
+
+# Limit CPU thread usage before importing TensorFlow
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "-1")
+os.environ.setdefault("TF_NUM_INTRAOP_THREADS", "1")
+os.environ.setdefault("TF_NUM_INTEROP_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+
 import tensorflow as tf
 import numpy as np
 from tensorflow.keras.preprocessing import image
@@ -7,7 +15,8 @@ from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader
 from datetime import datetime
-import os
+from uuid import uuid4
+from werkzeug.utils import secure_filename
 
 
 app = Flask(__name__)
@@ -18,7 +27,8 @@ app = Flask(__name__)
 # ==========================================
 
 model = tf.keras.models.load_model(
-    "models/pneumonia_model.keras"
+    "models/pneumonia_model.keras",
+    compile=False
 )
 
 
@@ -58,7 +68,7 @@ def uploaded_file(filename):
 @app.route("/download_report")
 def download_report():
 
-    result = request.args.get("result")
+result = request.args.get("result")
     confidence = request.args.get("confidence")
     image_file = request.args.get("image")
 
@@ -129,7 +139,7 @@ def download_report():
 
     if image_file:
 
-        image_path = os.path.join(
+image_path = os.path.join(
             UPLOAD_FOLDER,
             image_file
         )
@@ -168,7 +178,7 @@ def download_report():
         15
     )
 
-    pdf.drawString(
+pdf.drawString(
         60,
         height - 510,
         "Prediction Result"
@@ -223,7 +233,7 @@ def download_report():
             "with pneumonia."
         )
 
-    else:
+else:
 
         finding = (
             "The AI model did not detect patterns "
@@ -290,7 +300,7 @@ def download_report():
         11
     )
 
-    y -= 25
+y -= 25
 
     recommendation = (
         "Please consult a qualified medical professional "
@@ -365,7 +375,7 @@ def download_report():
     )
 
 
-    words = disclaimer.split()
+words = disclaimer.split()
 
     line = ""
 
@@ -441,14 +451,14 @@ def index():
     report = None
 
 
-    if request.method == "POST":
+if request.method == "POST":
 
         file = request.files.get("image")
 
 
         if file and file.filename:
 
-            image_file = file.filename
+            image_file = uuid4().hex + "_" + secure_filename(file.filename)
 
 
             filepath = os.path.join(
@@ -512,18 +522,16 @@ def index():
 
 
             img_array = (
-                img_array / 255.0
+                img_array.astype(np.float32, copy=False) / np.float32(255.0)
             )
 
-
-            # ==================================
+# ==================================
             # Prediction
             # ==================================
 
-            prediction = model.predict(
-                img_array,
-                verbose=0
-            )
+            app.logger.warning("Starting model inference")
+            prediction = model(img_array, training=False).numpy()
+            app.logger.warning("Model inference completed")
 
 
             score = float(
@@ -588,7 +596,8 @@ def index():
                     "confidence":
                         f"{confidence}%",
 
-                    "recommendation":
+
+recommendation":
                         "This result is an AI-based "
                         "prediction and should not "
                         "replace professional medical "
@@ -615,3 +624,4 @@ if __name__ == "__main__":
     app.run(
         debug=True
     )
+    

@@ -27,7 +27,7 @@ app = Flask(__name__)
 # ==========================================
 
 model = tf.keras.models.load_model(
-    "models/pneumonia_model.keras",
+    "models/pneumonia_model_new.keras",
     compile=False
 )
 # Load Chest X-Ray Validation Model
@@ -560,9 +560,11 @@ def index():
             # ==================================
 
             img = image.load_img(
-                filepath,
-                target_size=(224, 224)
-            )
+    filepath,
+    target_size=(128, 128),
+    color_mode="grayscale",
+    interpolation="bicubic"
+)
 
 
             img_array = image.img_to_array(
@@ -576,9 +578,9 @@ def index():
             )
 
 
-            img_array = (
-                img_array.astype(np.float32, copy=False) / np.float32(255.0)
-            )
+            img_array = img_array.astype(
+    np.float32, copy=False
+)
 
             # ==================================
             # Prediction

@@ -1150,7 +1150,24 @@
          RESULT
     ========================= -->
 
-    {% if result %}
+    {% if result == "Invalid Image" %}
+
+<div class="card result-card"
+     style="border: 1px solid #ef4444;">
+
+    <div class="result-value"
+         style="color: #dc2626;">
+        ❌ Invalid Image
+    </div>
+
+    <p style="color: #64748b;">
+        Please upload a valid chest X-ray image.
+        Other images are not supported.
+    </p>
+
+</div>
+
+{% elif result %}
 
 
     <div class="card result-card">
@@ -1196,7 +1213,7 @@
          REPORT
     ========================= -->
 
-    {% if report %}
+    {% if report and result in ["NORMAL", "PNEUMONIA"] %}
 
 
     <div class="card">

@@ -163,9 +163,10 @@ def download_report():
 
     ist = timezone(timedelta(hours=5, minutes=30))
 
-current_time = datetime.now(ist).strftime(
-    "%d-%m-%Y | %I:%M:%S %p IST"
-)
+    current_time = datetime.now(ist).strftime(
+        "%d-%m-%Y | %I:%M:%S %p IST"
+    )
+    
 
     pdf.setFont(
         "Helvetica",

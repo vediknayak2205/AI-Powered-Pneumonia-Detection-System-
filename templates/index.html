@@ -1,1366 +1,1502 @@
+
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PneumoAI | Intelligent Chest X-Ray Analysis</title>
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>AI Pneumonia Detection</title>
-
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem("pneumo-theme") || "light";
+        } catch(e) {}
+    </script>
 
     <style>
 
+        /* =========================
+           THEME
+        ========================= */
+
+        :root {
+            color-scheme: light;
+            --bg: #f4f8fc;
+            --card: #ffffff;
+            --ink: #10243c;
+            --muted: #52677e;
+            --line: #dbe5ef;
+            --blue: #245bd7;
+            --soft: #edf5ff;
+            --green: #087b59;
+            --red: #bd304b;
+            --shadow: 0 16px 50px #16365c0d;
+        }
+
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0b1120;
+            --card: #121e31;
+            --ink: #edf5ff;
+            --muted: #a9bed3;
+            --line: #2b3c53;
+            --blue: #60a5fa;
+            --soft: #182c46;
+            --green: #5ee3af;
+            --red: #ff91a5;
+            --shadow: 0 16px 50px #0003;
+        }
+
         * {
-            margin: 0;
-            padding: 0;
             box-sizing: border-box;
         }
 
-
-        body {
-
-            font-family:
-                "Segoe UI",
-                Arial,
-                sans-serif;
-
-            min-height: 100vh;
-
-            background:
-                radial-gradient(
-                    circle at top left,
-                    #dff4ff,
-                    transparent 35%
-                ),
-                radial-gradient(
-                    circle at bottom right,
-                    #dbeafe,
-                    transparent 35%
-                ),
-                #f4f8fc;
-
-            color: #172033;
-
+        html {
+            scroll-behavior: smooth;
         }
 
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font: 16px/1.6 system-ui, -apple-system, sans-serif;
+        }
+
+        button, input, a {
+            font: inherit;
+        }
+
+        button, a {
+            touch-action: manipulation;
+        }
+
+        a {
+            color: var(--blue);
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        button:focus-visible,
+        a:focus-visible,
+        input:focus-visible {
+            outline: 3px solid #22d3ee;
+            outline-offset: 4px;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .wrap {
+            max-width: 1100px;
+            margin: auto;
+            padding: 0 24px;
+        }
 
         /* =========================
            NAVBAR
         ========================= */
 
-        .navbar {
-
-            width: 100%;
-
-            padding: 18px 7%;
-
-            display: flex;
-
-            justify-content: space-between;
-
-            align-items: center;
-
-            background:
-                rgba(255,255,255,0.75);
-
-            backdrop-filter:
-                blur(14px);
-
-            border-bottom:
-                1px solid
-                rgba(255,255,255,0.7);
-
+        header {
             position: sticky;
-
             top: 0;
-
-            z-index: 10;
-
+            z-index: 5;
+            background: var(--card);
+            border-bottom: 1px solid var(--line);
         }
 
+        nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 72px;
+            gap: 12px;
+        }
 
         .brand {
-
             display: flex;
-
             align-items: center;
-
             gap: 12px;
-
-            font-weight: 700;
-
-            font-size: 18px;
-
-            color: #123f63;
-
+            text-decoration: none;
+            color: var(--ink);
+            font-size: 23px;
+            font-weight: 800;
+            letter-spacing: -1px;
         }
 
-
-        .brand-icon {
-
-            width: 42px;
-
-            height: 42px;
-
-            border-radius: 12px;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            background:
-                linear-gradient(
-                    135deg,
-                    #1677c8,
-                    #0d4d7a
-                );
-
+        .logo {
+            display: grid;
+            place-items: center;
+            width: 40px;
+            height: 40px;
+            background: #245bd7;
             color: white;
-
-            font-size: 22px;
-
-            box-shadow:
-                0 6px 18px
-                rgba(20,100,170,0.25);
-
+            border-radius: 12px;
         }
 
-
-        .status {
-
+        .navlinks {
             display: flex;
-
             align-items: center;
-
-            gap: 8px;
-
-            font-size: 13px;
-
-            color: #4b6478;
-
+            gap: 22px;
         }
 
-
-        .status-dot {
-
-            width: 9px;
-
-            height: 9px;
-
-            border-radius: 50%;
-
-            background: #22c55e;
-
-            box-shadow:
-                0 0 0 5px
-                rgba(34,197,94,0.12);
-
+        .navlinks a {
+            text-decoration: none;
+            font-size: 14px;
+            color: var(--muted);
         }
 
+        .secondary {
+            background: var(--card);
+            color: var(--ink);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-weight: 650;
+            text-decoration: none;
+        }
+
+        .secondary:hover {
+            border-color: var(--blue);
+        }
 
         /* =========================
-           HERO
+           HERO SECTION
         ========================= */
 
         .hero {
-
-            text-align: center;
-
-            padding:
-                70px 20px 45px;
-
-        }
-
-
-        .badge {
-
-            display: inline-block;
-
-            padding:
-                8px 16px;
-
-            border-radius: 30px;
-
-            background:
-                rgba(25,118,210,0.1);
-
-            color: #1265a3;
-
-            font-size: 13px;
-
-            font-weight: 600;
-
-            margin-bottom: 18px;
-
-        }
-
-
-        .hero h1 {
-
-            font-size:
-                clamp(34px, 6vw, 58px);
-
-            line-height: 1.08;
-
-            color: #102f4a;
-
-            margin-bottom: 18px;
-
-        }
-
-
-        .hero h1 span {
-
-            background:
-                linear-gradient(
-                    90deg,
-                    #1677c8,
-                    #15a6b8
-                );
-
-            -webkit-background-clip: text;
-
-            -webkit-text-fill-color:
-                transparent;
-
-        }
-
-
-        .hero p {
-
-            max-width: 650px;
-
-            margin: auto;
-
-            color: #607487;
-
-            font-size: 16px;
-
-            line-height: 1.7;
-
-        }
-
-
-        /* =========================
-           MAIN
-        ========================= */
-
-        .container {
-
-            width: 92%;
-
-            max-width: 1000px;
-
-            margin:
-                20px auto 60px;
-
-        }
-
-
-        /* =========================
-           FEATURE CARDS
-        ========================= */
-
-        .features {
-
             display: grid;
-
-            grid-template-columns:
-                repeat(3,1fr);
-
-            gap: 18px;
-
-            margin-bottom: 25px;
-
-        }
-
-
-        .feature {
-
-            background:
-                rgba(255,255,255,0.8);
-
-            backdrop-filter:
-                blur(12px);
-
-            border:
-                1px solid
-                rgba(255,255,255,0.9);
-
-            border-radius: 20px;
-
-            padding: 23px;
-
-            box-shadow:
-                0 12px 35px
-                rgba(25,70,110,0.08);
-
-            transition:
-                transform .25s ease,
-                box-shadow .25s ease;
-
-        }
-
-
-        .feature:hover {
-
-            transform:
-                translateY(-5px);
-
-            box-shadow:
-                0 18px 40px
-                rgba(25,70,110,0.14);
-
-        }
-
-
-        .feature-icon {
-
-            width: 48px;
-
-            height: 48px;
-
-            border-radius: 14px;
-
-            display: flex;
-
+            grid-template-columns: 1.2fr 1fr;
             align-items: center;
+            gap: 36px;
+            padding: 64px 0 44px;
+        }
 
+        .eyebrow {
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--blue);
+        }
+
+        h1 {
+            font-size: clamp(38px, 5vw, 64px);
+            line-height: 1.06;
+            letter-spacing: -2.5px;
+            margin: 14px 0 20px;
+        }
+
+        h1 span {
+            color: var(--blue);
+        }
+
+        p {
+            color: var(--muted);
+            margin: 8px 0 18px;
+        }
+
+        .primary {
+            display: inline-flex;
+            align-items: center;
             justify-content: center;
-
-            background:
-                #e6f4ff;
-
-            font-size: 24px;
-
-            margin-bottom: 15px;
-
+            gap: 9px;
+            background: #245bd7;
+            color: #ffffff;
+            border: 0;
+            border-radius: 12px;
+            padding: 13px 22px;
+            font-weight: 750;
+            text-decoration: none;
+            box-shadow: 0 8px 20px #245bd72b;
+            transition: .2s ease;
         }
 
-
-        .feature h3 {
-
-            color: #173e5e;
-
-            margin-bottom: 7px;
-
+        .primary:hover {
+            background: #1948b5;
+            transform: translateY(-2px);
         }
-
-
-        .feature p {
-
-            color: #738497;
-
-            font-size: 13px;
-
-            line-height: 1.5;
-
-        }
-
 
         /* =========================
-           MAIN CARD
+           ANIMATED LUNGS
+        ========================= */
+
+        .hero-art {
+            position: relative;
+            overflow: hidden;
+            border-radius: 28px;
+            background: radial-gradient(
+                ellipse at center,
+                #173f65,
+                #0b172a 75%
+            );
+            min-height: 300px;
+            display: grid;
+            place-items: center;
+            color: #8de9ff;
+            border: 1px solid #254967;
+        }
+
+        .hero-art svg {
+            width: 75%;
+            max-width: 300px;
+            filter: drop-shadow(0 0 13px #22d3ee66);
+            animation: breathe 4s ease-in-out infinite;
+        }
+
+        .art-label {
+            position: absolute;
+            left: 20px;
+            bottom: 14px;
+            font-size: 11px;
+            letter-spacing: 2px;
+            color: #9fc7e4;
+        }
+
+        .art-top {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            font-size: 11px;
+            letter-spacing: 1px;
+            color: #9fc7e4;
+        }
+
+        @keyframes breathe {
+            50% {
+                transform: scale(1.035);
+            }
+        }
+
+        /* =========================
+           HOW IT WORKS
+        ========================= */
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+        }
+
+        .num {
+            background: var(--soft);
+            color: var(--blue);
+            border-radius: 10px;
+            width: 36px;
+            height: 36px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .step small {
+            display: block;
+            color: var(--muted);
+        }
+
+        /* =========================
+           MAIN CARDS
         ========================= */
 
         .card {
-
-            background:
-                rgba(255,255,255,0.88);
-
-            backdrop-filter:
-                blur(16px);
-
-            border:
-                1px solid
-                rgba(255,255,255,0.9);
-
+            background: var(--card);
+            border: 1px solid var(--line);
             border-radius: 24px;
-
-            padding: 32px;
-
-            margin-bottom: 24px;
-
-            box-shadow:
-                0 15px 45px
-                rgba(25,70,110,0.09);
-
+            padding: 28px;
+            box-shadow: var(--shadow);
+            margin-bottom: 22px;
         }
 
+        h2 {
+            margin: 0 0 6px;
+            font-size: 25px;
+            letter-spacing: -.6px;
+        }
+
+        h3 {
+            margin: 0 0 6px;
+            font-size: 16px;
+        }
 
         /* =========================
-           UPLOAD
+           IMAGE UPLOAD
         ========================= */
 
-        .upload-box {
-
-            border:
-                2px dashed
-                #82b9dc;
-
-            border-radius: 20px;
-
-            padding:
-                55px 25px;
-
+        .drop {
+            border: 2px dashed var(--line);
+            border-radius: 18px;
+            background: var(--soft);
+            padding: 30px;
             text-align: center;
-
-            background:
-                linear-gradient(
-                    145deg,
-                    #f8fdff,
-                    #edf8ff
-                );
-
-            transition: .3s;
-
+            transition: border-color .2s;
         }
 
-
-        .upload-box:hover {
-
-            border-color:
-                #1677c8;
-
-            background:
-                #f4fbff;
-
+        .drop:hover,
+        .drop.drag {
+            border-color: var(--blue);
         }
-
 
         .upload-icon {
-
-            width: 85px;
-
-            height: 85px;
-
-            margin:
-                0 auto 20px;
-
-            border-radius: 24px;
-
-            display: flex;
-
-            align-items: center;
-
-            justify-content: center;
-
-            font-size: 43px;
-
-            background:
-                linear-gradient(
-                    135deg,
-                    #e3f4ff,
-                    #d5efff
-                );
-
-            box-shadow:
-                inset 0 0 20px
-                rgba(25,118,210,0.08);
-
+            font-size: 36px;
+            color: var(--blue);
         }
-
-
-        .upload-box h2 {
-
-            color: #123f63;
-
-            margin-bottom: 10px;
-
-        }
-
-
-        .upload-box p {
-
-            color: #74879a;
-
-            margin-bottom: 20px;
-
-        }
-
 
         input[type="file"] {
-
             display: block;
-
-            margin:
-                0 auto 20px;
-
-            width: 100%;
-
-            max-width: 450px;
-
-            padding: 12px;
-
-            border-radius: 12px;
-
-            border:
-                1px solid
-                #d5e0e9;
-
-            background: white;
-
-        }
-
-
-        /* =========================
-           BUTTON
-        ========================= */
-
-        .btn {
-
-            border: none;
-
-            color: white;
-
-            padding:
-                14px 28px;
-
-            border-radius: 12px;
-
-            font-size: 15px;
-
-            font-weight: 700;
-
-            cursor: pointer;
-
-            background:
-                linear-gradient(
-                    135deg,
-                    #1677c8,
-                    #0c588d
-                );
-
-            box-shadow:
-                0 8px 22px
-                rgba(22,119,200,0.25);
-
-            transition:
-                transform .2s ease,
-                box-shadow .2s ease;
-
-        }
-
-
-        .btn:hover {
-
-            transform:
-                translateY(-3px);
-
-            box-shadow:
-                0 13px 28px
-                rgba(22,119,200,0.35);
-
-        }
-
-
-        /* =========================
-           IMAGE
-        ========================= */
-
-        .section-title {
-
-            text-align: center;
-
-            color: #123f63;
-
-            margin-bottom: 20px;
-
-        }
-
-
-        .image-section {
-
-            text-align: center;
-
-        }
-
-
-        .image-wrapper {
-
-            display: inline-block;
-
-            padding: 10px;
-
-            border-radius: 20px;
-
-            background:
-                linear-gradient(
-                    135deg,
-                    #d9efff,
-                    white
-                );
-
-            box-shadow:
-                0 12px 35px
-                rgba(0,0,0,0.12);
-
-        }
-
-
-        .image-section img {
-
-            display: block;
-
-            width: 430px;
-
             max-width: 100%;
-
-            border-radius: 14px;
-
+            margin: 12px auto;
+            color: var(--muted);
         }
 
-
-        /* =========================
-           RESULT
-        ========================= */
-
-        .result-card {
-
-            text-align: center;
-
+        input::file-selector-button {
+            background: var(--card);
+            color: var(--ink);
+            border: 1px solid var(--line);
+            padding: 9px 14px;
+            border-radius: 9px;
+            cursor: pointer;
         }
 
-
-        .result-label {
-
-            font-size: 13px;
-
-            text-transform:
-                uppercase;
-
-            letter-spacing: 2px;
-
-            color: #7a8c9e;
-
-            margin-bottom: 10px;
-
-        }
-
-
-        .result-value {
-
-            font-size: 38px;
-
-            font-weight: 800;
-
-            color: #123f63;
-
-            margin-bottom: 12px;
-
-        }
-
-
-        .confidence-text {
-
-            color: #52697c;
-
-            font-weight: 600;
-
-        }
-
-
-        .progress {
-
-            max-width: 550px;
-
-            height: 12px;
-
-            margin:
-                18px auto 0;
-
-            background:
-                #e6edf3;
-
-            border-radius: 20px;
-
-            overflow: hidden;
-
-        }
-
-
-        .progress-bar {
-
-            height: 100%;
-
-            width: {{ confidence }}%;
-
-            background:
-                linear-gradient(
-                    90deg,
-                    #20a4c8,
-                    #1677c8
-                );
-
-            border-radius: 20px;
-
-        }
-
-
-        /* =========================
-           REPORT
-        ========================= */
-
-        .report {
-
-            border:
-                1px solid
-                #d9e9f5;
-
-            border-radius: 18px;
-
-            padding: 25px;
-
-            background:
-                linear-gradient(
-                    145deg,
-                    #f9fdff,
-                    #f1f8fd
-                );
-
-        }
-
-
-        .report-header {
-
+        .actions {
             display: flex;
-
-            align-items: center;
-
-            gap: 12px;
-
-            padding-bottom: 18px;
-
-            border-bottom:
-                1px solid
-                #dce9f2;
-
-            margin-bottom: 20px;
-
-        }
-
-
-        .report-icon {
-
-            width: 45px;
-
-            height: 45px;
-
-            border-radius: 13px;
-
-            display: flex;
-
-            align-items: center;
-
+            gap: 10px;
+            flex-wrap: wrap;
             justify-content: center;
-
-            background:
-                #dff2ff;
-
-            font-size: 22px;
-
+            margin-top: 18px;
         }
 
-
-        .report-header h2 {
-
-            color: #123f63;
-
+        .preview {
+            position: relative;
+            max-width: 420px;
+            margin: 18px auto 0;
+            background: #081321;
+            border-radius: 14px;
+            overflow: hidden;
         }
 
-
-        .report-section {
-
-            margin-top: 20px;
-
+        .preview img {
+            display: block;
+            width: 100%;
+            max-height: 320px;
+            object-fit: contain;
         }
-
-
-        .report-section h3 {
-
-            color: #19577f;
-
-            font-size: 15px;
-
-            margin-bottom: 7px;
-
-        }
-
-
-        .report-section p {
-
-            color: #5e7181;
-
-            line-height: 1.7;
-
-            font-size: 14px;
-
-        }
-
-
-        .download {
-
-            text-align: center;
-
-            margin-top: 28px;
-
-        }
-
 
         /* =========================
-           DISCLAIMER
+           AI SCANNING ANIMATION
         ========================= */
+
+        .scan {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #67e8f9;
+            box-shadow: 0 0 24px 8px #22d3ee77;
+            animation: scan 1.7s linear infinite;
+            display: none;
+        }
+
+        .busy .scan {
+            display: block;
+        }
+
+        @keyframes scan {
+            from {
+                top: 0;
+            }
+
+            to {
+                top: 100%;
+            }
+        }
+
+        .notice {
+            font-size: 13px;
+            color: var(--muted);
+            margin: 12px 0 0;
+        }
+
+        .error {
+            color: var(--red);
+        }
+
+        /* =========================
+           PREDICTION RESULT
+        ========================= */
+
+        .results {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            align-items: center;
+        }
+
+        .xray {
+            width: 100%;
+            max-height: 370px;
+            object-fit: contain;
+            background: #081321;
+            border-radius: 14px;
+            display: block;
+        }
+
+        .result {
+            text-align: center;
+        }
+
+        .normal {
+            --accent: var(--green);
+        }
+
+        .pneumonia {
+            --accent: var(--red);
+        }
+
+        .ring {
+            width: 164px;
+            height: 164px;
+            margin: 18px auto;
+            position: relative;
+            display: grid;
+            place-items: center;
+        }
+
+        .ring svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .ring circle {
+            fill: none;
+            stroke-width: 9;
+        }
+
+        .track {
+            stroke: var(--line);
+        }
+
+        .meter {
+            stroke: var(--accent);
+            stroke-linecap: round;
+            animation: fill 1s ease-out both;
+        }
+
+        @keyframes fill {
+            from {
+                stroke-dasharray: 0 100;
+            }
+        }
+
+        .score {
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .score small {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .result h2 {
+            color: var(--accent);
+            font-size: 30px;
+        }
+
+        /* =========================
+           MEDICAL REPORT
+        ========================= */
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin: 20px 0;
+        }
+
+        .report-grid section {
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+        }
+
+        .report-grid p {
+            font-size: 14px;
+            margin: 0;
+        }
 
         .disclaimer {
-
-            margin-top: 25px;
-
-            padding: 17px;
-
-            border-radius: 13px;
-
-            background:
-                #fff9e8;
-
-            border:
-                1px solid
-                #f1dda3;
-
-            color: #71602d;
-
-            font-size: 12px;
-
-            line-height: 1.6;
-
-            text-align: center;
-
+            border-left: 3px solid #d69b36;
+            padding: 12px 16px;
+            background: var(--soft);
+            font-size: 13px;
+            color: var(--muted);
+            border-radius: 8px;
         }
-
 
         /* =========================
            FOOTER
         ========================= */
 
         footer {
-
             text-align: center;
-
-            padding:
-                35px 20px;
-
-            color: #8292a1;
-
-            font-size: 12px;
-
+            padding: 30px 0;
+            color: var(--muted);
+            font-size: 13px;
         }
-
-
-        footer strong {
-
-            color: #45677f;
-
-        }
-
 
         /* =========================
-           MOBILE
+           IMAGE VIEWER
         ========================= */
 
-        @media(max-width: 750px) {
+        dialog {
+            max-width: 95vw;
+            max-height: 95vh;
+            background: var(--card);
+            color: var(--ink);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 16px;
+        }
 
-            .features {
+        dialog::backdrop {
+            background: #000b;
+        }
 
-                grid-template-columns:
-                    1fr;
+        dialog img {
+            display: block;
+            max-width: 85vw;
+            max-height: 75vh;
+            object-fit: contain;
+            margin-top: 10px;
+        }
 
+        #analysis, #outcome, #how {
+            scroll-margin-top: 90px;
+        }
+
+        /* =========================
+           MOBILE RESPONSIVE
+        ========================= */
+
+        @media(max-width: 700px) {
+
+            .wrap {
+                padding: 0 16px;
             }
-
 
             .hero {
-
-                padding-top: 45px;
-
+                grid-template-columns: 1fr;
+                padding: 32px 0;
+                gap: 20px;
             }
 
+            .hero-art {
+                min-height: 210px;
+            }
+
+            .hero-art svg {
+                max-width: 190px;
+            }
+
+            .navlinks a {
+                display: none;
+            }
+
+            .steps {
+                gap: 6px;
+            }
+
+            .step {
+                padding: 10px;
+                display: block;
+                font-size: 13px;
+            }
+
+            .step small {
+                display: none;
+            }
+
+            .num {
+                margin-bottom: 6px;
+            }
 
             .card {
-
-                padding: 20px;
-
+                padding: 18px;
             }
 
-
-            .navbar {
-
-                padding:
-                    15px 5%;
-
+            .drop {
+                padding: 20px 12px;
             }
 
-
-            .status {
-
-                display: none;
-
+            .results,
+            .report-grid {
+                grid-template-columns: 1fr;
             }
 
+            .brand {
+                font-size: 20px;
+            }
+        }
+
+        @media(prefers-reduced-motion: reduce) {
+
+            html {
+                scroll-behavior: auto;
+            }
+
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+            }
         }
 
     </style>
-
 </head>
-
 
 <body>
 
-
-<!-- =========================
-     NAVBAR
-========================= -->
-
-<nav class="navbar">
-
-    <div class="brand">
-
-        <div class="brand-icon">
-            🩻
-        </div>
-
-        AI Pneumonia Detection
-
-    </div>
-
-
-    <div class="status">
-
-        <span class="status-dot"></span>
-
-        AI Model Online
-
-    </div>
-
-</nav>
-
-
-
-<!-- =========================
-     HERO
-========================= -->
-
-<section class="hero">
-
-    <div class="badge">
-        ✦ Deep Learning Powered
-    </div>
-
-
-    <h1>
-
-        Intelligent
-        <span>
-            Chest X-Ray
-        </span>
-
-        Analysis
-
-    </h1>
-
-
-    <p>
-
-        Upload a chest X-ray and let our
-        deep learning model analyze it for
-        patterns associated with pneumonia.
-
-    </p>
-
-</section>
-
-
-
-<div class="container">
-
-
     <!-- =========================
-         FEATURES
+         NAVBAR
     ========================= -->
 
-    <div class="features">
+    <header>
+        <nav class="wrap">
 
+            <a class="brand" href="/">
+                <span class="logo" aria-hidden="true">✚</span>
+                PneumoAI
+            </a>
 
-        <div class="feature">
+            <div class="navlinks">
 
-            <div class="feature-icon">
-                🧠
+                <a href="#how">How it works</a>
+
+                <a href="#analysis">Analyze</a>
+
+                <button
+                    class="secondary"
+                    id="theme"
+                    type="button"
+                    aria-label="Switch color theme">
+                    ☾ Dark
+                </button>
+
             </div>
 
-            <h3>
-                AI Powered
-            </h3>
+        </nav>
+    </header>
 
-            <p>
-                EfficientNetB0 deep learning
-                model trained for chest X-ray
-                classification.
-            </p>
+    <main class="wrap">
 
-        </div>
+        <!-- =========================
+             HERO SECTION
+        ========================= -->
 
+        <section class="hero">
 
-        <div class="feature">
+            <div>
 
-            <div class="feature-icon">
-                📊
+                <div class="eyebrow">
+                    Deep Learning · Chest Radiography
+                </div>
+
+                <h1>
+                    Clarity through
+                    <span>AI-powered</span>
+                    X-ray analysis.
+                </h1>
+
+                <p>
+                    Upload a chest X-ray to explore patterns
+                    associated with pneumonia and generate
+                    an AI analysis report.
+                </p>
+
+                <a class="primary" href="#analysis">
+                    Start Analysis →
+                </a>
+
+                <p class="notice">
+                    Educational tool · Not a medical diagnosis
+                </p>
+
             </div>
 
-            <h3>
-                Confidence Score
-            </h3>
+            <!-- Animated Lung Illustration -->
 
-            <p>
-                Get a probability-based
-                confidence score with every
-                prediction.
-            </p>
+            <div class="hero-art" aria-hidden="true">
 
-        </div>
+                <span class="art-top">
+                    PNEUMO / AI
+                </span>
 
+                <svg
+                    viewBox="0 0 300 260"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round">
 
-        <div class="feature">
+                    <path
+                        d="M150 20v72m0 0-35 35m35-35 35 35
+                           M132 54v37m36-37v37"/>
 
-            <div class="feature-icon">
-                📄
+                    <path
+                        d="M125 69C101 43 74 60 51 95
+                           S16 187 37 218s83 24 91-19V100
+                           M175 69c24-26 51-9 74 26
+                           s35 92 14 123-83 24-91-19V100"
+                        fill="#22d3ee"
+                        fill-opacity=".09"/>
+
+                    <path
+                        d="M115 127 79 151 60 190
+                           m19-39-18-26
+                           m54 2-12 54-26 25
+                           m108-79 36 24 19 39
+                           m-19-39 18-26
+                           m-54 2 12 54 26 25"/>
+
+                    <g opacity=".25">
+
+                        <circle cx="150" cy="130" r="118"/>
+
+                        <circle cx="150" cy="130" r="103"/>
+
+                        <path
+                            d="M10 130h280M150 8v244"
+                            stroke-dasharray="4 8"/>
+
+                    </g>
+
+                </svg>
+
+                <span class="art-label">
+                    ILLUSTRATIVE LUNG VISUAL
+                </span>
+
             </div>
 
-            <h3>
-                PDF Report
-            </h3>
+        </section>
 
-            <p>
-                Generate and download a
-                detailed AI analysis report.
-            </p>
+        <!-- =========================
+             HOW IT WORKS
+        ========================= -->
 
-        </div>
+        <section
+            class="steps"
+            id="how"
+            aria-label="How it works">
 
-    </div>
+            <div class="step">
 
+                <span class="num">01</span>
 
+                <div>
+                    <strong>Upload</strong>
+                    <small>Select a chest X-ray</small>
+                </div>
 
-    <!-- =========================
-         UPLOAD
-    ========================= -->
-
-    <div class="card">
-
-
-        <div class="upload-box">
-
-
-            <div class="upload-icon">
-                🩻
             </div>
 
+            <div class="step">
 
-            <h2>
-                Upload Chest X-Ray
-            </h2>
+                <span class="num">02</span>
 
+                <div>
+                    <strong>Analyze</strong>
+                    <small>Image validation and CNN</small>
+                </div>
+
+            </div>
+
+            <div class="step">
+
+                <span class="num">03</span>
+
+                <div>
+                    <strong>Report</strong>
+                    <small>Review and download</small>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- =========================
+             IMAGE UPLOAD
+        ========================= -->
+
+        <section class="card" id="analysis">
+
+            <h2>Upload Chest X-Ray</h2>
 
             <p>
-                Select a clear chest X-ray image
-                in JPG, JPEG or PNG format.
+                Choose a clear chest radiograph.
+                Use only public or de-identified images.
             </p>
-
 
             <form
                 method="POST"
                 enctype="multipart/form-data"
-            >
-
-
-                <input
-                    type="file"
-                    name="image"
-                    accept="image/*"
-                    required
-                >
-
-
-                <button
-                    type="submit"
-                    class="btn"
-                >
-
-                    🔍
-                    Analyze X-Ray
-
-                </button>
-
-
-            </form>
-
-
-        </div>
-
-
-    </div>
-
-
-
-    <!-- =========================
-         IMAGE PREVIEW
-    ========================= -->
-
-    {% if image_file %}
-
-
-    <div class="card image-section">
-
-
-        <h2 class="section-title">
-
-            🩻 X-Ray Preview
-
-        </h2>
-
-
-        <div class="image-wrapper">
-
-            <img
-                src="/uploads/{{ image_file }}"
-                alt="Uploaded Chest X-Ray"
-            >
-
-        </div>
-
-
-    </div>
-
-
-    {% endif %}
-
-
-
-    <!-- =========================
-         RESULT
-    ========================= -->
-
-    {% if result == "Invalid Image" %}
-
-<div class="card result-card"
-     style="border: 1px solid #ef4444;">
-
-    <div class="result-value"
-         style="color: #dc2626;">
-        ❌ Invalid Image
-    </div>
-
-    <p style="color: #64748b;">
-        Please upload a valid chest X-ray image.
-        Other images are not supported.
-    </p>
-
-</div>
-
-{% elif result %}
-
-
-    <div class="card result-card">
-
-
-        <div class="result-label">
-
-            AI Prediction
-
-        </div>
-
-
-        <div class="result-value">
-
-            {{ result }}
-
-        </div>
-
-
-        <div class="confidence-text">
-
-            Confidence:
-            {{ confidence }}%
-
-        </div>
-
-
-        <div class="progress">
-
-            <div class="progress-bar"></div>
-
-        </div>
-
-
-    </div>
-
-
-    {% endif %}
-
-
-
-    <!-- =========================
-         REPORT
-    ========================= -->
-
-    {% if report and result in ["NORMAL", "PNEUMONIA"] %}
-
-
-    <div class="card">
-
-
-        <div class="report">
-
-
-            <div class="report-header">
-
-
-                <div class="report-icon">
-                    📋
-                </div>
-
-
-                <div>
-
-                    <h2>
-                        AI X-Ray Analysis Report
-                    </h2>
+                id="form">
+
+                <div class="drop" id="drop">
+
+                    <div
+                        class="upload-icon"
+                        aria-hidden="true">
+                        ⇧
+                    </div>
+
+                    <h3>
+                        Drag and drop your image here
+                    </h3>
+
+                    <p>
+                        or choose a file from your device
+                        · JPG, PNG, WEBP
+                    </p>
+
+                    <input
+                        type="file"
+                        name="image"
+                        id="file"
+                        accept="image/*"
+                        required
+                        aria-label="Choose chest X-ray">
+
+                    <!-- Instant Image Preview -->
+
+                    <div
+                        class="preview"
+                        id="preview"
+                        hidden>
+
+                        <img
+                            id="localImage"
+                            alt="Selected image preview">
+
+                        <div class="scan"></div>
+
+                    </div>
+
+                    <p
+                        id="feedback"
+                        class="notice"
+                        role="status"
+                        aria-live="polite">
+                    </p>
 
                 </div>
 
-
-            </div>
-
-
-
-            <div class="report-section">
-
-                <h3>
-                    🔎 AI Finding
-                </h3>
-
-                <p>
-                    {{ report.finding }}
-                </p>
-
-            </div>
-
-
-
-            <div class="report-section">
-
-                <h3>
-                    📊 Confidence
-                </h3>
-
-                <p>
-                    {{ report.confidence }}
-                </p>
-
-            </div>
-
-
-
-            <div class="report-section">
-
-                <h3>
-                    💡 Recommendation
-                </h3>
-
-                <p>
-                    {{ report.recommendation }}
-                </p>
-
-            </div>
-
-
-
-            <div class="download">
-
-
-                <a
-                    href="/download_report?result={{ result }}&confidence={{ confidence }}&image={{ image_file }}"
-                >
+                <div class="actions">
 
                     <button
-                        type="button"
-                        class="btn"
-                    >
+                        class="primary"
+                        id="submit"
+                        type="submit">
 
-                        📄
-                        Download PDF Report
+                        Analyze X-Ray →
 
                     </button>
 
-                </a>
+                    <button
+                        class="secondary"
+                        id="clear"
+                        type="button"
+                        hidden>
 
+                        Remove Image
+
+                    </button>
+
+                </div>
+
+                <p
+                    class="notice"
+                    id="busyText"
+                    role="status"
+                    hidden>
+
+                    Analyzing your image…
+                    Please wait.
+                    The scan animation is illustrative.
+
+                </p>
+
+            </form>
+
+        </section>
+
+        <!-- =========================
+             INVALID IMAGE RESULT
+        ========================= -->
+
+        {% if result == "Invalid Image" %}
+
+        <section
+            class="card"
+            id="outcome"
+            role="alert">
+
+            <h2 class="error">
+                ❌ Invalid Image
+            </h2>
+
+            <p>
+                Please upload a valid chest X-ray.
+                Other images are not supported.
+            </p>
+
+            <a class="primary" href="#analysis">
+                Try Another Image
+            </a>
+
+        </section>
+
+        <!-- =========================
+             VALID PREDICTION RESULT
+        ========================= -->
+
+        {% elif result in ["NORMAL", "PNEUMONIA"] %}
+
+        <section class="card" id="outcome">
+
+            <div class="eyebrow">
+                ✓ Analysis Complete
+            </div>
+
+            <div class="results">
+
+                {% if image_file %}
+
+                <div>
+
+                    <img
+                        class="xray"
+                        id="resultImage"
+                        src="/uploads/{{ image_file }}"
+                        alt="Uploaded chest X-ray">
+
+                    <div class="actions">
+
+                        <button
+                            class="secondary"
+                            id="zoom"
+                            type="button">
+
+                            Enlarge Image
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                {% endif %}
+
+                <div class="result {{ 'normal' if result == 'NORMAL' else 'pneumonia' }}">
+
+                    <!-- Circular Confidence Meter -->
+
+                    <div class="ring">
+
+                        <svg
+                            viewBox="0 0 120 120"
+                            aria-hidden="true">
+
+                            <circle
+                                class="track"
+                                cx="60"
+                                cy="60"
+                                r="51"/>
+
+                            <circle
+                                class="meter"
+                                cx="60"
+                                cy="60"
+                                r="51"
+                                pathLength="100"
+                                stroke-dasharray="{{ confidence|float }} 100"/>
+
+                        </svg>
+
+                        <div class="score">
+
+                            {{ confidence }}%
+
+                            <small>
+                                Model Confidence
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                    <h2>
+                        {{ result }}
+                    </h2>
+
+                    {% if result == "NORMAL" %}
+
+                    <p>
+                        The AI model classified this
+                        chest X-ray as NORMAL.
+                    </p>
+
+                    {% else %}
+
+                    <p>
+                        The AI model detected patterns
+                        associated with pneumonia.
+                    </p>
+
+                    {% endif %}
+
+                    <p class="notice">
+                        AI classification is not a confirmed
+                        diagnosis. Model confidence is not
+                        a clinical probability.
+                    </p>
+
+                    <div class="actions">
+
+                        <a class="secondary" href="/">
+                            Analyze Another Image
+                        </a>
+
+                    </div>
+
+                </div>
 
             </div>
 
+        </section>
 
+        {% elif result %}
 
-            <div class="disclaimer">
+        <section class="card" id="outcome">
 
-                <strong>
-                    ⚠ Medical Disclaimer
-                </strong>
+            <h2>{{ result }}</h2>
 
-                <br><br>
+            <p>
+                Please try again if analysis did not complete.
+            </p>
 
-                This system is intended for
-                educational and research purposes
-                only. AI predictions should not be
-                considered a medical diagnosis or
-                a replacement for professional
-                medical advice.
+        </section>
+
+        {% endif %}
+
+        <!-- =========================
+             AI MEDICAL REPORT
+        ========================= -->
+
+        {% if report and result in ["NORMAL", "PNEUMONIA"] %}
+
+        <section class="card">
+
+            <div class="eyebrow">
+                Your Report
+            </div>
+
+            <h2>
+                AI X-Ray Analysis Report
+            </h2>
+
+            <div class="report-grid">
+
+                <section>
+
+                    <h3>🔍 AI Finding</h3>
+
+                    <p>
+                        {{ report.finding }}
+                    </p>
+
+                </section>
+
+                <section>
+
+                    <h3>📊 Confidence</h3>
+
+                    <p>
+                        {{ report.confidence }}
+                    </p>
+
+                </section>
+
+                <section>
+
+                    <h3>💡 Recommendation</h3>
+
+                    <p>
+                        {{ report.recommendation }}
+                    </p>
+
+                </section>
 
             </div>
 
+            <a
+                class="primary"
+                href="/download_report?result={{ result|urlencode }}&amp;confidence={{ confidence|urlencode }}&amp;image={{ image_file|urlencode }}">
 
-        </div>
+                ↓ Download PDF Report
 
+            </a>
 
-    </div>
+        </section>
 
+        {% endif %}
 
-    {% endif %}
+        <!-- =========================
+             MEDICAL DISCLAIMER
+        ========================= -->
 
+        <aside class="disclaimer">
 
-</div>
+            <strong>Medical Disclaimer:</strong>
 
+            This system is intended for educational
+            and research purposes only. It is not
+            clinically validated and does not replace
+            professional medical advice.
+            A normal result does not rule out disease.
 
+        </aside>
 
-<!-- =========================
-     FOOTER
-========================= -->
+    </main>
 
-<footer>
+    <!-- =========================
+         FOOTER
+    ========================= -->
 
-    <strong>
-        AI Pneumonia Detection System
-    </strong>
+    <footer class="wrap">
 
-    <br><br>
+        <strong>PneumoAI</strong>
 
-    Deep Learning • EfficientNetB0 • TensorFlow • Flask
+        · Custom CNN · TensorFlow · Flask
 
-    <br><br>
+        <br>
 
-    Built for educational and research purposes.
+        Powered by AI. Designed for Simplicity.
 
-</footer>
+        <br>
 
+        Built for educational and research purposes.
+
+    </footer>
+
+    <!-- =========================
+         ENLARGED IMAGE VIEWER
+    ========================= -->
+
+    <dialog id="viewer">
+
+        <button
+            class="secondary"
+            id="closeViewer"
+            type="button">
+
+            Close ×
+
+        </button>
+
+        <img
+            id="largeImage"
+            alt="Enlarged chest X-ray">
+
+    </dialog>
+
+    <!-- =========================
+         JAVASCRIPT
+    ========================= -->
+
+    <script>
+
+        const $ = id => document.getElementById(id);
+
+        const file = $("file");
+        const form = $("form");
+        const drop = $("drop");
+
+        let objectUrl = null;
+
+        /* =========================
+           INSTANT IMAGE PREVIEW
+        ========================= */
+
+        function showFile() {
+
+            if (objectUrl) {
+
+                URL.revokeObjectURL(objectUrl);
+
+                objectUrl = null;
+
+            }
+
+            const f = file.files[0];
+
+            $("preview").hidden = true;
+
+            $("clear").hidden = !f;
+
+            $("feedback").textContent =
+                f ? f.name : "";
+
+            $("feedback").classList.remove("error");
+
+            if (f) {
+
+                objectUrl = URL.createObjectURL(f);
+
+                $("localImage").src = objectUrl;
+
+                $("preview").hidden = false;
+
+            }
+
+        }
+
+        $("localImage").addEventListener(
+            "error",
+            () => {
+
+                $("preview").hidden = true;
+
+                $("feedback").textContent =
+                    "Preview unavailable. Please select a supported image.";
+
+                $("feedback").classList.add("error");
+
+            }
+        );
+
+        file.addEventListener("change", showFile);
+
+        /* =========================
+           REMOVE SELECTED IMAGE
+        ========================= */
+
+        $("clear").addEventListener(
+            "click",
+            () => {
+
+                file.value = "";
+
+                showFile();
+
+            }
+        );
+
+        /* =========================
+           DRAG AND DROP
+        ========================= */
+
+        for (const event of ["dragenter", "dragover"]) {
+
+            drop.addEventListener(event, e => {
+
+                e.preventDefault();
+
+                drop.classList.add("drag");
+
+            });
+
+        }
+
+        for (const event of ["dragleave", "drop"]) {
+
+            drop.addEventListener(event, e => {
+
+                e.preventDefault();
+
+                drop.classList.remove("drag");
+
+            });
+
+        }
+
+        drop.addEventListener("drop", e => {
+
+            if (e.dataTransfer.files.length) {
+
+                try {
+
+                    const dt = new DataTransfer();
+
+                    dt.items.add(
+                        e.dataTransfer.files[0]
+                    );
+
+                    file.files = dt.files;
+
+                    showFile();
+
+                } catch(err) {
+
+                    $("feedback").textContent =
+                        "Please use the file chooser.";
+
+                }
+
+            }
+
+        });
+
+        /* =========================
+           AI SCANNING LOADING
+        ========================= */
+
+        form.addEventListener("submit", () => {
+
+            $("submit").disabled = true;
+
+            $("clear").disabled = true;
+
+            $("submit").textContent =
+                "Analyzing…";
+
+            $("busyText").hidden = false;
+
+            form.classList.add("busy");
+
+        });
+
+        window.addEventListener("pageshow", () => {
+
+            $("submit").disabled = false;
+
+            $("clear").disabled = false;
+
+            $("submit").textContent =
+                "Analyze X-Ray →";
+
+            $("busyText").hidden = true;
+
+            form.classList.remove("busy");
+
+        });
+
+        /* =========================
+           DARK / LIGHT MODE
+        ========================= */
+
+        function themeLabel() {
+
+            $("theme").textContent =
+
+                document.documentElement.dataset.theme === "dark"
+
+                ? "☀ Light"
+
+                : "☾ Dark";
+
+        }
+
+        themeLabel();
+
+        $("theme").addEventListener("click", () => {
+
+            const t =
+
+                document.documentElement.dataset.theme === "dark"
+
+                ? "light"
+
+                : "dark";
+
+            document.documentElement.dataset.theme = t;
+
+            try {
+
+                localStorage.setItem(
+                    "pneumo-theme",
+                    t
+                );
+
+            } catch(e) {}
+
+            themeLabel();
+
+        });
+
+        /* =========================
+           IMAGE ENLARGE VIEWER
+        ========================= */
+
+        if ($("zoom")) {
+
+            $("zoom").addEventListener(
+                "click",
+                () => {
+
+                    $("largeImage").src =
+                        $("resultImage").src;
+
+                    $("viewer").showModal();
+
+                }
+            );
+
+            $("closeViewer").addEventListener(
+                "click",
+                () => {
+
+                    $("viewer").close();
+
+                }
+            );
+
+        }
+
+        /* =========================
+           AUTO SCROLL TO RESULT
+        ========================= */
+
+        if ($("outcome")) {
+
+            window.addEventListener("load", () => {
+
+                $("outcome").scrollIntoView({
+
+                    block: "start"
+
+                });
+
+            });
+
+        }
+
+    </script>
 
 </body>
-
 </html>

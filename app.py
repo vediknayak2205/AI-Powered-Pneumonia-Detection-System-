@@ -14,7 +14,7 @@ from PIL import Image
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from uuid import uuid4
 from werkzeug.utils import secure_filename
 
@@ -161,9 +161,11 @@ def download_report():
     # Date and Time
     # ======================================
 
-    current_time = datetime.now().strftime(
-        "%d-%m-%Y %H:%M:%S"
-    )
+    ist = timezone(timedelta(hours=5, minutes=30))
+
+current_time = datetime.now(ist).strftime(
+    "%d-%m-%Y | %I:%M:%S %p IST"
+)
 
     pdf.setFont(
         "Helvetica",

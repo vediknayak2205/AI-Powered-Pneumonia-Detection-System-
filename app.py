@@ -67,8 +67,7 @@ def uploaded_file(filename):
 
 @app.route("/download_report")
 def download_report():
-
-result = request.args.get("result")
+    result = request.args.get("result")
     confidence = request.args.get("confidence")
     image_file = request.args.get("image")
 
@@ -138,8 +137,7 @@ result = request.args.get("result")
     # ======================================
 
     if image_file:
-
-image_path = os.path.join(
+        image_path = os.path.join(
             UPLOAD_FOLDER,
             image_file
         )
@@ -178,7 +176,7 @@ image_path = os.path.join(
         15
     )
 
-pdf.drawString(
+    pdf.drawString(
         60,
         height - 510,
         "Prediction Result"
@@ -233,7 +231,7 @@ pdf.drawString(
             "with pneumonia."
         )
 
-else:
+    else:
 
         finding = (
             "The AI model did not detect patterns "
@@ -300,7 +298,7 @@ else:
         11
     )
 
-y -= 25
+    y -= 25
 
     recommendation = (
         "Please consult a qualified medical professional "
@@ -375,7 +373,7 @@ y -= 25
     )
 
 
-words = disclaimer.split()
+    words = disclaimer.split()
 
     line = ""
 
@@ -451,7 +449,7 @@ def index():
     report = None
 
 
-if request.method == "POST":
+    if request.method == "POST":
 
         file = request.files.get("image")
 
@@ -525,7 +523,7 @@ if request.method == "POST":
                 img_array.astype(np.float32, copy=False) / np.float32(255.0)
             )
 
-# ==================================
+            # ==================================
             # Prediction
             # ==================================
 
@@ -597,7 +595,7 @@ if request.method == "POST":
                         f"{confidence}%",
 
 
-recommendation":
+                    "recommendation":
                         "This result is an AI-based "
                         "prediction and should not "
                         "replace professional medical "
